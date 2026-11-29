@@ -488,6 +488,39 @@ I initially queried the local Docker database, which had 0 parsed pages. I check
 - Timing values are environment-dependent and should not be treated as general performance benchmarks.
 
 
+## D07 - Real-document parser comparison
+
+Local comparison of 10 manually downloaded UPSC and NCERT PDFs using PyMuPDF and pypdf. This is a parser evaluation only; it does not establish permission to ingest or redistribute these source files.
+
+| File | Pages | PyMuPDF result | pypdf result | Finding |
+|---|---:|---|---|---|
+| UPSC Prelims 2022 GS-I | 48 | No usable text layer; OCR needed | No usable text layer; OCR needed | Both require OCR |
+| UPSC Prelims 2023 GS-I | 48 | 78,767 chars; 99 headings; 0 tables; 2.96s | 73,557 chars; 0 headings; 0 tables; 37.83s | PyMuPDF extracted more text, detected headings, and was faster |
+| UPSC Prelims 2024 GS-I | 48 | No usable text layer; OCR needed | No usable text layer; OCR needed | Both require OCR |
+| UPSC Prelims 2025 GS-I | 48 | No usable text layer; OCR needed | No usable text layer; OCR needed | Both require OCR |
+| UPSC Prelims 2026 GS-I | 56 | No usable text layer; OCR needed | No usable text layer; OCR needed | Both require OCR |
+| Class 10 Contemporary India | 12 | 16,174 chars; 20 headings; 2 tables; 12.88s | 14,229 chars; 0 headings; 0 tables; 2.89s | PyMuPDF extracted more text and structure; pypdf was faster |
+| Class 10 Democratic Politics | 14 | 26,097 chars; 23 headings; 1 table; 47.19s | 20,209 chars; 0 headings; 0 tables; 3.02s | PyMuPDF extracted more text and structure; pypdf was faster |
+| Class 11 Indian Constitution at Work | 14 | 26,755 chars; 20 headings; 1 table; 15.75s | 19,700 chars; 0 headings; 0 tables; 2.43s | PyMuPDF extracted more text and structure; pypdf was faster |
+| Class 11 Indian Economic Development | 16 | 22,907 chars; 37 headings; 2 tables; 21.63s | 23,194 chars; 0 headings; 0 tables; 3.38s | pypdf extracted 287 more characters and was faster; PyMuPDF detected headings and tables |
+| Class 12 India People and Economy | 10 | 17,934 chars; 15 headings; 2 tables; 14.62s | 13,352 chars; 0 headings; 0 tables; 2.21s | PyMuPDF extracted more text and structure; pypdf was faster |
+
+### Findings
+
+- PyMuPDF detected headings and tables in all five NCERT PDFs in this sample; pypdf reported no headings or tables.
+- pypdf was faster on all five NCERT PDFs in this run.
+- Character count alone is not a sufficient quality measure: pypdf extracted slightly more characters from Class 11 Indian Economic Development, while PyMuPDF detected 37 headings and 2 tables.
+- Four of the five UPSC papers tested had no usable text layer in either parser. The 2023 paper was extractable by both.
+- Scanned UPSC papers need an OCR-capable processing path before text extraction can be evaluated.
+- These timings are individual local observations, not controlled performance benchmarks.
+- Parser comparison does not authorize ingestion or redistribution. Source permissions remain a separate check.
+- pypdf emitted optional font-encoding warnings during some runs; these did not prevent the reported extractions.
+
+### D07 conclusion
+
+For text-based NCERT PDFs where document structure matters, PyMuPDF is the stronger candidate because it detected headings and tables. pypdf is substantially faster in these local tests. Keep OCR as a separate requirement for scanned UPSC papers, and validate extraction quality before choosing a parser for each document type.
+
+
 ## D08 - LLM gateway and chat API
 
 - Added Gemini as the primary LLM provider and Groq as the fallback provider, using the OpenAI-compatible API.
