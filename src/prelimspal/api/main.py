@@ -27,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         logger.info("starting", extra={"status": settings.app_env})
+        logger.info("embedded worker setting: %s", settings.worker_in_api)
 
         worker = None
         if settings.worker_in_api:
