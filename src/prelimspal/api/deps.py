@@ -90,7 +90,7 @@ def get_manifest(request: Request) -> list[dict]:
     }
 
     latest: dict[str, dict] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         try:
             record = json.loads(line)
         except json.JSONDecodeError:
