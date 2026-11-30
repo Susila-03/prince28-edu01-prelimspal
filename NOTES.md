@@ -1,6 +1,6 @@
-# Engineering notes: PrelimsPal
+﻿# Engineering notes: PrelimsPal
 
-## D03 Â· PostgreSQL
+## D03 Ã‚Â· PostgreSQL
 
 ### Migrations (upgrade, downgrade, upgrade)
 
@@ -45,7 +45,7 @@ When the table grows and PostgreSQL estimates that using the GIN index is more e
 
 ---
 
-## D04 Â· Dockerfile and Image
+## D04 Ã‚Â· Dockerfile and Image
 
 ### Docker image build
 
@@ -101,7 +101,7 @@ CACHED [builder 4/6] RUN ... uv sync --locked --no-install-project --no-dev
 
 The dependency layer was reused, avoiding unnecessary dependency installation.
 
-First build time: approximately 1â€“3 minutes (as recorded).
+First build time: approximately 1Ã¢â‚¬â€œ3 minutes (as recorded).
 
 Second build time: 53.8 seconds.
 
@@ -133,7 +133,7 @@ The temporary code change was reverted after the cache test.
 
 ---
 
-## D04 Â· Docker, Compose and tests
+## D04 Ã‚Â· Docker, Compose and tests
 
 ### The image
 
@@ -163,9 +163,9 @@ uid=999(app) gid=999(app) groups=999(app)
 
 - Size: 300 MB (target: under 400 MB)
 - Non-root user: uid=999(app)
-- First build: approximately 1â€“3 minutes
+- First build: approximately 1Ã¢â‚¬â€œ3 minutes
 - After changing one line of code: 53.8 seconds
-- Cached step: builder 4/6 â€” dependency installation was reused.
+- Cached step: builder 4/6 Ã¢â‚¬â€ dependency installation was reused.
 
 ### The stack
 
@@ -208,17 +208,17 @@ Migration exited with code 0, meaning it completed successfully.
 ```text
 Database stopped:
 
-/health â†’ HTTP 200 OK
+/health Ã¢â€ â€™ HTTP 200 OK
 
 {"status":"ok","app":"prelimspal","env":"local"}
 
-/ready â†’ HTTP 503 Service Unavailable
+/ready Ã¢â€ â€™ HTTP 503 Service Unavailable
 
 {"status":"not_ready","checks":{"database":false}}
 
 Database started:
 
-/ready â†’ HTTP 200 OK
+/ready Ã¢â€ â€™ HTTP 200 OK
 ```
 
 **Why should a load balancer stop sending traffic here but not restart the app?**
@@ -231,23 +231,23 @@ Liveness checks whether the application itself is running. Since the API is stil
 
 ```text
 uv run poe test
-â†’ 16 passed
+Ã¢â€ â€™ 16 passed
 
 uv run poe test-integration
-â†’ 7 passed
+Ã¢â€ â€™ 7 passed
 
 Coverage TOTAL, unit only
-â†’ 84%
+Ã¢â€ â€™ 84%
 
 Coverage TOTAL, with integration tests
-â†’ [Add actual combined coverage result]
+Ã¢â€ â€™ [Add actual combined coverage result]
 ```
 
 **Two files or lines my coverage report says are never run, and whether they matter:**
 
-1. `src/prelimspal/db/repository.py` â€” lines 16, 29â€“37, 42, 47â€“62, 65â€“66 were not covered in the unit-only report. These are database-related paths that integration tests help exercise.
+1. `src/prelimspal/db/repository.py` Ã¢â‚¬â€ lines 16, 29Ã¢â‚¬â€œ37, 42, 47Ã¢â‚¬â€œ62, 65Ã¢â‚¬â€œ66 were not covered in the unit-only report. These are database-related paths that integration tests help exercise.
 
-2. `src/prelimspal/api/deps.py` â€” lines 21â€“22, 26, 31â€“36 were not covered in the unit-only report. These dependency paths may need additional tests depending on their purpose.
+2. `src/prelimspal/api/deps.py` Ã¢â‚¬â€ lines 21Ã¢â‚¬â€œ22, 26, 31Ã¢â‚¬â€œ36 were not covered in the unit-only report. These dependency paths may need additional tests depending on their purpose.
 
 
 ---
@@ -312,10 +312,10 @@ Pending: verify download and reuse permission before first real ingestion.
 
 ---
 
-## D06 · Collecting the corpus
+## D06 Â· Collecting the corpus
 
 - Start target: 5 years of papers + 15 NCERT books.
-- Measured locally: 28 files, 754 pages, 282.7 MB. This includes 10 manually downloaded UPSC papers (2022–2026, Papers I and II), 15 NCERT personal-study PDFs, 1 Census XLS, and 2 local test files. UPSC and NCERT permissions still need verification; this is not an approved ingestion corpus.
+- Measured locally: 28 files, 754 pages, 282.7 MB. This includes 10 manually downloaded UPSC papers (2022â€“2026, Papers I and II), 15 NCERT personal-study PDFs, 1 Census XLS, and 2 local test files. UPSC and NCERT permissions still need verification; this is not an approved ingestion corpus.
 - Doors used: By hand and local personal-study copies.
 
 ### Licence check
@@ -406,9 +406,9 @@ The retry command was executed successfully. No failure fixes were necessary bec
 
 Note: Other downloaded files remain MANUAL_ONLY or require permission verification. They were not included in the approved parsing corpus.
 
-## D07 · Parsing my corpus
+## D07 Â· Parsing my corpus
 
-- Files in the manifest: 29 · parsed: 2 · failed: 0 · pages in Postgres: 176
+- Files in the manifest: 29 Â· parsed: 2 Â· failed: 0 Â· pages in Postgres: 176
 - Parsing coverage: 6.90% of all manifest files (2/29); 100% of approved files (2/2)
 
 ### Failures by reason
@@ -417,7 +417,7 @@ Note: Other downloaded files remain MANUAL_ONLY or require permission verificati
 |---|---:|---|
 | None | 0 | Ran `uv run python scripts/parse_corpus.py --retry-failed`; no failed files were available to retry. |
 
-- The one I fixed: None — there were 0 parse failures.
+- The one I fixed: None â€” there were 0 parse failures.
 
 ### What I saw when I read my parsed pages
 
@@ -545,7 +545,7 @@ For text-based NCERT PDFs where document structure matters, PyMuPDF is the stron
 - Estimated total cost: Rs 0.0934.
 - Neon SQL verification: Confirmed failed Gemini calls and successful Groq fallback calls were recorded in `llm_calls`.
 
-## D09 · Prompt versions compared
+## D09 Â· Prompt versions compared
 
 <!-- prompts:start -->
 
@@ -568,7 +568,7 @@ For text-based NCERT PDFs where document structure matters, PyMuPDF is the stron
 - Review finding: The PCA source filename `PCA0000_2011_MDDS.xls` indicates 2011, but the extractor sends only the document title and page text to the model, not the original source path.
 - Improvement opportunity: Include the original source path in a future extraction prompt version so the model can use reliable filename context when identifying document years.
 
-## D09 · Prompts and structured output
+## D09 Â· Prompts and structured output
 
 - My best router prompt: classify_v4 with 20 / 20.
 - What I changed in v4, and what happened to the score: Added a specific UPSC 2023 Prisons and Prisons Act example. Accuracy remained 20/20, the same as v3.
@@ -584,7 +584,7 @@ For text-based NCERT PDFs where document structure matters, PyMuPDF is the stron
 
 ### Extraction run
 
-- Prompt version: `extract_v1` · documents: 2 ok, 0 repaired, 0 failed (of 2 eligible documents).
+- Prompt version: `extract_v1` Â· documents: 2 ok, 0 repaired, 0 failed (of 2 eligible documents).
 - Not finished? Why, and how many are left: All 2 eligible documents were already processed. No pending eligible documents remained. Five `record` documents were excluded by the extractor.
 - Most common failure reason, and what I did about it: No failure rows were reported by the error query; no retry was needed.
 - A record that was valid but wrong (document, field, what it said, what is true): PCA, `year` was null, but its source filename `PCA0000_2011_MDDS.xls` indicates 2011. The extractor did not receive the source path.
@@ -617,3 +617,82 @@ The browser added a tracking parameter (`utm_source`) to my API URL. The API tre
 - Job ID: `37f6e7feb4244e39bb6fe255fe6aaca6`.
 - Requested=20, done=20.
 - This was a normal successful ingestion run, not the worker crash-recovery test above.
+
+---
+
+## D11 - Chunking: two strategies
+
+### Measured chunk statistics
+
+<!-- chunks:start -->
+| | fixed | structure |
+|---|---|---|
+| Documents | 45 | 45 |
+| Chunks | 650 | 711 |
+| Parents (bigger context) | 0 | 222 |
+| Tokens in all chunks | 240,103 | 234,380 |
+| Smallest | 22 | 22 |
+| 10% are below | 375 | 217 |
+| Median | 398 | 352 |
+| 90% are below | 400 | 397 |
+| Largest | 400 | 400 |
+| Tiny (under 20 tokens) | 0 | 0 |
+| Over the limit | 0 | 0 |
+| Exact duplicates | 0 | 0 |
+| Document with most chunks | Sub_Division_IMD_2017 (52%) | PCA (45%) |
+| of kind `table` | 0 | 323 |
+| of kind `text` | 650 | 388 |
+
+Chunk limit: 400 tokens. Histogram (tokens: chunks):
+
+```
+fixed
+       0-49 ##                             40
+      50-99                                0
+    100-199                                2
+    200-299                                2
+    300-399 ############################## 505
+    400-599 ######                         101
+    600-999                                0
+      1000+                                0
+structure
+       0-49 ##                             41
+      50-99                                3
+    100-199                                7
+    200-299 ####                           66
+    300-399 ############################## 540
+    400-599 ###                            54
+    600-999                                0
+      1000+                                0
+```
+<!-- chunks:end -->
+
+### Five structure chunks inspected
+
+| Document | Page | Tokens | Table headings preserved? |
+|---|---:|---:|---|
+| PCA | 40 | 211 | Yes |
+| PCA | 41 | 365 | Yes |
+| PCA | 47 | 340 | Yes |
+| PCA | 71 | 383 | Yes |
+| PCA | 99 | 323 | Yes |
+
+### Five fixed chunks inspected
+
+| Document | Page | Tokens | Table structure preserved? |
+|---|---:|---:|---|
+| PCA | 34 | 399 | No - heading appears later and is cut at the end |
+| PCA | 35 | 397 | No - begins mid-table |
+| PCA | 45 | 399 | No - begins mid-column heading |
+| PCA | 78 | 399 | Partial - begins mid-column heading |
+| PCA | 117 | 399 | Partial - begins at a separator without the full header |
+
+### My decision
+
+- Chosen strategy: `structure`.
+- Why: It preserves table headings and creates identifiable table chunks. In the five inspected structure samples, all five retained their table headings. Fixed chunks frequently split table rows or headings.
+- Measured median size: 352 tokens for structure and 398 for fixed.
+- Chunk limit: 400 tokens. Neither strategy produced chunks over the limit.
+- Question 1 (difference between Directive Principles and Fundamental Rights): Not located in the inspected PCA samples. These samples are census tables, so I need to inspect a relevant constitutional or NCERT text chunk before choosing its answer citation.
+- One thing that went wrong and how I fixed it: Wide PCA tables needed careful splitting. The structure parser preserves table headings and groups table content into manageable chunks. I rebuilt the chunks and inspected samples from both strategies.
+- Conclusion: Keep `structure` as the selected chunking strategy for the next stage.
