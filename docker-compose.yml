@@ -50,6 +50,8 @@ services:
         required: false
     ports:
       - "8000:8000"
+    volumes:
+      - ./data/raw:/app/data/raw:ro
     depends_on:
       db:
         condition: service_healthy

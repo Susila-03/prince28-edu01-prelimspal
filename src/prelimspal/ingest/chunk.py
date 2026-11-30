@@ -22,6 +22,7 @@ PARENT_TOKENS = 1200  # a parent holds neighbouring chunks of one section, up to
 MIN_TOKENS = 40  # below this a chunk rarely means anything on its own
 BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
 Pages = list[tuple[int, str, list[str]]]  # (page_no, text, section path the page starts in)
 
 
@@ -63,13 +64,22 @@ class Piece:
 # ---------------------------------------------------------------- strategy 1: fixed windows
 
 
-def heading_marks(pages: Pages) -> tuple[str, list[int], list[int], list[list[str]]]:
+def heading_marks(
+    pages: Pages,
+) -> tuple[str, list[int], list[int], list[list[str]]]:
     """Join the pages into one text and remember where each page and each section starts."""
-    parts, page_starts, marks, paths = [], [], [0], [list(pages[0][2]) if pages else []]
+    parts, page_starts, marks, paths = (
+        [],
+        [],
+        [0],
+        [list(pages[0][2]) if pages else []],
+    )
     offset, in_code = 0, False
+
     for _, text, start_path in pages:
         page_starts.append(offset)
         path = list(start_path)
+
         for line in text.splitlines(keepends=True):
             if FENCE.match(line):
                 in_code = not in_code
@@ -77,36 +87,47 @@ def heading_marks(pages: Pages) -> tuple[str, list[int], list[int], list[list[st
                 path = path[: len(match[1]) - 1] + [heading_title(match[2])]
                 marks.append(offset)
                 paths.append(list(path))
+
             offset += len(line)
+
         parts.append(text)
         offset += 2  # the blank line we put between two pages
+
     return "\n\n".join(parts), page_starts, marks, paths
 
 
 def chunk_fixed(pages: Pages, max_tokens: int = 400, overlap: int = 60) -> list[Piece]:
-    """Every chunk has max_tokens (the last one less) and repeats `overlap` tokens of the last."""
+    """Every chunk has max_tokens (the last one less) and repeats overlap tokens of the last."""
     if overlap >= max_tokens:
         raise ValueError("overlap must be smaller than the chunk size")
+
     text, page_starts, marks, paths = heading_marks(pages)
     numbers = [page_no for page_no, _, _ in pages]
     size, step = max_tokens * CHARS, (max_tokens - overlap) * CHARS
     pieces, start = [], 0
+
     while start < len(text):
         end = min(len(text), start + size)
-        if end < len(text):  # don't cut inside a word: go back to the last space, if it is near
+
+        if end < len(text):
             space = text.rfind(" ", start + size * 3 // 4, end)
             end = space if space > 0 else end
+
         body = text[start:end].strip()
+
         if body:
             first = numbers[bisect.bisect_right(page_starts, start) - 1]
             last = numbers[bisect.bisect_right(page_starts, max(start, end - 1)) - 1]
             path = paths[bisect.bisect_right(marks, start) - 1]
             pieces.append(Piece(len(pieces), "text", body, first, last, list(path)))
+
         if end >= len(text):
             break
+
         start = max(start + 1, end - (size - step))
-        space = text.find(" ", start, start + 40)  # begin the next chunk at a word, not inside one
+        space = text.find(" ", start, start + 40)
         start = space + 1 if 0 < space < end else start
+
     return pieces
 
 
@@ -140,12 +161,16 @@ def split_blocks(text: str, in_code: bool = False) -> tuple[list[tuple[str, str]
         else:
             is_table = line.lstrip().startswith("|")
             new = "table" if is_table else "list" if BULLET.match(line) else "text"
+
             if kind == "list" and new == "text":
                 new = "list"  # a wrapped line of the list item above
+
             if kind and new != kind:
                 flush()
+
             kind = new
             lines.append(line)
+
     still_in_code = kind == "code"
     flush()
     return out, still_in_code
@@ -154,53 +179,66 @@ def split_blocks(text: str, in_code: bool = False) -> tuple[list[tuple[str, str]
 def to_blocks(pages: Pages) -> list[Block]:
     """All pages -> blocks that know their page and their section path."""
     blocks, in_code = [], False
+
     for page_no, text, start_path in pages:
-        path, waiting = list(start_path), []  # headings wait for the block they introduce
+        path, waiting = list(start_path), []
         pieces, in_code = split_blocks(text, in_code)
+
         for kind, piece in pieces:
             if kind == "heading":
                 match = HEADING.match(piece)
                 path = path[: len(match[1]) - 1] + [heading_title(match[2])]
                 waiting.append(piece)
                 continue
+
             body = "\n\n".join([*waiting, piece])
             blocks.append(Block(kind, body, page_no, list(path)))
             waiting = []
+
     return blocks
 
 
 def split_long(text: str, max_tokens: int) -> list[str]:
     """A paragraph that is too long: pack whole sentences, and cut a giant sentence by words."""
     limit, parts, current = max_tokens * CHARS, [], ""
+
     for sentence in SENTENCE_END.split(text):
-        while len(sentence) > limit:  # one "sentence" longer than a chunk: cut at a space
+        while len(sentence) > limit:
             cut = sentence.rfind(" ", limit // 2, limit)
             cut = cut if cut > 0 else limit
+
             if current:
                 parts.append(current)
                 current = ""
+
             parts.append(sentence[:cut].strip())
             sentence = sentence[cut:].strip()
+
         if current and len(current) + 1 + len(sentence) > limit:
             parts.append(current)
             current = sentence
         else:
             current = f"{current} {sentence}".strip()
+
     return parts + ([current] if current else [])
 
 
 def split_rows(block: Block, max_tokens: int) -> list[str]:
-    """A long list, or a huge table or code block: cut between lines; a table keeps its header."""
+    """A long list or table: cut between lines; a table keeps its header."""
     lines = block.text.split("\n")
     is_table = block.kind == "table" and len(lines) > 2
     head = lines[:2] if is_table else []
     rows = lines[2:] if head else lines
+
     parts, current = [], list(head)
+
     for row in rows:
         if len(current) > len(head) and tokens("\n".join([*current, row])) > max_tokens:
             parts.append("\n".join(current))
             current = list(head)
+
         current.append(row)
+
     return parts + (["\n".join(current)] if len(current) > len(head) else [])
 
 
@@ -212,24 +250,42 @@ def section_units(blocks: list[Block], max_tokens: int) -> list[tuple[str, str, 
         if run:
             kinds = {block.kind for block in run}
             kind = kinds.pop() if len(kinds) == 1 else "text"
-            units.append((kind, "\n\n".join(b.text for b in run), run[0].page_no, run[-1].page_no))
+
+            units.append(
+                (
+                    kind,
+                    "\n\n".join(block.text for block in run),
+                    run[0].page_no,
+                    run[-1].page_no,
+                )
+            )
             run.clear()
 
     for block in blocks:
         size = tokens(block.text)
+
         if size > max_tokens:
             flush()
+
             if block.kind == "text":
                 parts = split_long(block.text, max_tokens)
+            elif block.kind == "table":
+                # Split every oversized table between rows and repeat its header.
+                parts = split_rows(block, max_tokens)
             elif block.kind == "list" or size > max_tokens * 3:
-                parts = split_rows(block, max_tokens)  # between items or rows, never inside one
-            else:  # a table or code block: over the limit on purpose, better than half of it
+                parts = split_rows(block, max_tokens)
+            else:
+                # Keep smaller code blocks intact.
                 parts = [block.text]
-            units += [(block.kind, part, block.page_no, block.page_no) for part in parts]
+
+            units.extend((block.kind, part, block.page_no, block.page_no) for part in parts)
             continue
-        if run and sum(tokens(b.text) for b in run) + size > max_tokens:
+
+        if run and sum(tokens(item.text) for item in run) + size > max_tokens:
             flush()
-        run.append(block)  # a small table or code block stays with the text that introduces it
+
+        run.append(block)
+
     flush()
     return merge_tiny(units, max_tokens)
 
@@ -237,39 +293,73 @@ def section_units(blocks: list[Block], max_tokens: int) -> list[tuple[str, str, 
 def merge_tiny(units: list[tuple[str, str, int, int]], max_tokens: int) -> list[tuple]:
     """A unit under MIN_TOKENS says little alone: join it to its neighbour when that fits."""
     merged: list[tuple[str, str, int, int]] = []
+
     for unit in units:
         small = merged and min(tokens(unit[1]), tokens(merged[-1][1])) < MIN_TOKENS
+
         if small and tokens(merged[-1][1]) + tokens(unit[1]) <= max_tokens * 5 // 4:
             last = merged.pop()
             kind = last[0] if last[0] == unit[0] else "text"
-            unit = (kind, f"{last[1]}\n\n{unit[1]}", last[2], unit[3])
+            unit = (
+                kind,
+                f"{last[1]}\n\n{unit[1]}",
+                last[2],
+                unit[3],
+            )
+
         merged.append(unit)
+
     return merged
 
 
 def chunk_structure(pages: Pages, max_tokens: int = 400, overlap: int = 0) -> list[Piece]:
-    """Sections first, then paragraphs. `overlap` is unused: we cut at boundaries, not blindly."""
+    """Sections first, then paragraphs. overlap is unused: we cut at boundaries, not blindly."""
     pieces: list[Piece] = []
+
     for path, group in groupby(to_blocks(pages), key=lambda block: tuple(block.headings)):
         units = section_units(list(group), max_tokens)
-        families, family, size = [], [], 0  # neighbours of one section that share a parent
+        families, family, size = [], [], 0
+
         for unit in units:
             if family and size + tokens(unit[1]) > PARENT_TOKENS:
                 families.append(family)
                 family, size = [], 0
+
             family.append(unit)
             size += tokens(unit[1])
+
         families += [family] if family else []
+
         for family in families:
             parent = None
-            if len(family) > 1:  # a parent that equals its only child would be a copy
+
+            if len(family) > 1:
                 parent = len(pieces)
                 text = "\n\n".join(unit[1] for unit in family)
                 pieces.append(
-                    Piece(parent, "parent", text, family[0][2], family[-1][3], list(path))
+                    Piece(
+                        parent,
+                        "parent",
+                        text,
+                        family[0][2],
+                        family[-1][3],
+                        list(path),
+                    )
                 )
+
             for kind, text, first, last in family:
-                pieces.append(Piece(len(pieces), kind, text, first, last, list(path), parent))
+                pieces.append(
+                    Piece(
+                        len(pieces),
+                        kind,
+                        text,
+                        first,
+                        last,
+                        list(path),
+                        parent,
+                    )
+                )
+
     return pieces
 
 
@@ -277,8 +367,12 @@ STRATEGIES = {"fixed": chunk_fixed, "structure": chunk_structure}
 
 
 def chunk_pages(
-    pages: Pages, strategy: str = "structure", max_tokens: int = 400, overlap: int = 60
+    pages: Pages,
+    strategy: str = "structure",
+    max_tokens: int = 400,
+    overlap: int = 60,
 ) -> list[Piece]:
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown strategy {strategy!r}: use one of {sorted(STRATEGIES)}")
+
     return STRATEGIES[strategy](pages, max_tokens, overlap)

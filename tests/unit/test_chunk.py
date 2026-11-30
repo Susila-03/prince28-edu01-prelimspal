@@ -89,12 +89,15 @@ def test_a_small_table_stays_whole_and_with_the_text_that_introduces_it():
     assert install.headings == ["Guide", "Install"]
 
 
-def test_a_table_that_does_not_fit_becomes_its_own_chunk_uncut():
-    rows = "\n".join(f"| item {i} | {i * 10} |" for i in range(60))  # about 225 tokens
+def test_a_table_that_does_not_fit_is_split_into_bounded_chunks():
+    rows = "\n".join(f"| item {i} | {i * 10} |" for i in range(60))
     text = "# Prices\n\n" + "Some words. " * 30 + "\n\n| Name | Price |\n|---|---|\n" + rows
     pieces = children(chunk_structure([(1, text, [])], max_tokens=150))
-    table = next(p for p in pieces if p.kind == "table")
-    assert table.tokens > 150 and table.text.count("\n") == 61  # over the limit, on purpose
+    tables = [p for p in pieces if p.kind == "table"]
+
+    assert len(tables) > 1
+    assert all(p.tokens <= 150 for p in tables)
+    assert all("| Name | Price |\n|---|---|" in p.text for p in tables)
 
 
 def test_a_wrapped_list_item_and_a_code_block_stay_in_one_piece():

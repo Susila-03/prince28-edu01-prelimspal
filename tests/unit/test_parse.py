@@ -275,3 +275,29 @@ def test_csv_is_split_into_pages_with_repeated_headers():
         "Assam,1901,56",
     ):
         assert combined.count(row) == 1
+
+
+def test_wide_pca_tables_repeat_identity_columns():
+    headers = [f"Column {i}" for i in range(98)]
+    row = [f"value-{i}" for i in range(98)]
+
+    pages = parse.excel_table_pages("PCA", headers, [row])
+
+    # 13 identity columns + groups of 12 remaining columns = 8 tables.
+    assert len(pages) == 8
+
+    for page in pages:
+        for i in range(13):
+            assert f"Column {i}" in page
+
+    # First group includes columns 13–24.
+    assert "Column 13" in pages[0]
+    assert "value-13" in pages[0]
+
+    # Last group includes the final original column.
+    assert "Column 97" in pages[-1]
+    assert "value-97" in pages[-1]
+
+    # Every metric value appears in exactly one group.
+    for i in range(13, 98):
+        assert sum(f"value-{i}" in page for page in pages) == 1
