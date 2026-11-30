@@ -361,7 +361,7 @@ def parse_text(path: Path) -> ParsedDoc:
 
 
 def parse_xls(path: Path) -> ParsedDoc:
-    """Read an Excel XLS workbook and convert sheets into Markdown pages."""
+    """Read an XLS workbook and split wide tables into smaller Markdown tables."""
     try:
         workbook = xlrd.open_workbook(str(path))
         texts = []
@@ -384,30 +384,9 @@ def parse_xls(path: Path) -> ParsedDoc:
                 continue
 
             headers = rows[0]
-            width = len(headers)
-
-            # Split data into manageable pages of five rows.
             data_rows = rows[1:]
 
-            if not data_rows:
-                data_rows = [[]]
-
-            for start in range(0, len(data_rows), 5):
-                chunk = data_rows[start : start + 5]
-
-                lines = []
-                if start == 0:
-                    lines.append(f"# {sheet.name}")
-                    lines.append("")
-
-                lines.append("| " + " | ".join(headers) + " |")
-                lines.append("| " + " | ".join(["---"] * width) + " |")
-
-                for row in chunk:
-                    row = (row + [""] * width)[:width]
-                    lines.append("| " + " | ".join(row) + " |")
-
-                texts.append("\n".join(lines))
+            texts.extend(excel_table_pages(sheet.name, headers, data_rows))
 
         if not texts:
             raise ParseError("empty", "Excel workbook contains no data")
@@ -420,8 +399,56 @@ def parse_xls(path: Path) -> ParsedDoc:
         raise ParseError("corrupt", str(exc)) from exc
 
 
+def excel_table_pages(
+    sheet_title: str,
+    headers: list[str],
+    data_rows: list[list[str]],
+) -> list[str]:
+    """Split wide Excel tables into smaller tables with repeated ID columns."""
+    width = len(headers)
+    identity_columns = 13 if sheet_title.upper() == "PCA" else 0
+    group_size = 12
+    max_columns = identity_columns + group_size
+
+    if width > max_columns:
+        identity = list(range(min(identity_columns, width)))
+        groups = [
+            identity + list(range(start, min(start + group_size, width)))
+            for start in range(identity_columns, width, group_size)
+        ]
+    else:
+        groups = [list(range(width))]
+
+    if not data_rows:
+        data_rows = [[]]
+
+    texts = []
+
+    for start in range(0, len(data_rows), 5):
+        row_chunk = data_rows[start : start + 5]
+
+        for group_index, columns in enumerate(groups):
+            lines = []
+
+            if start == 0 and group_index == 0:
+                lines.extend([f"# {sheet_title}", ""])
+
+            group_headers = [headers[i] for i in columns]
+            lines.append("| " + " | ".join(group_headers) + " |")
+            lines.append("| " + " | ".join(["---"] * len(columns)) + " |")
+
+            for row in row_chunk:
+                padded = (row + [""] * width)[:width]
+                values = [padded[i] for i in columns]
+                lines.append("| " + " | ".join(values) + " |")
+
+            texts.append("\n".join(lines))
+
+    return texts
+
+
 def parse_xlsx(path: Path) -> ParsedDoc:
-    """Read an Excel XLSX workbook and convert sheets into Markdown pages."""
+    """Read an XLSX workbook and split wide tables into smaller Markdown tables."""
     try:
         workbook = openpyxl.load_workbook(
             path,
@@ -448,29 +475,7 @@ def parse_xlsx(path: Path) -> ParsedDoc:
                 if not rows:
                     continue
 
-                headers = rows[0]
-                width = len(headers)
-                data_rows = rows[1:]
-
-                if not data_rows:
-                    data_rows = [[]]
-
-                for start in range(0, len(data_rows), 5):
-                    chunk = data_rows[start : start + 5]
-
-                    lines = []
-                    if start == 0:
-                        lines.append(f"# {sheet.title}")
-                        lines.append("")
-
-                    lines.append("| " + " | ".join(headers) + " |")
-                    lines.append("| " + " | ".join(["---"] * width) + " |")
-
-                    for row in chunk:
-                        row = (row + [""] * width)[:width]
-                        lines.append("| " + " | ".join(row) + " |")
-
-                    texts.append("\n".join(lines))
+                texts.extend(excel_table_pages(sheet.title, rows[0], rows[1:]))
         finally:
             workbook.close()
 
