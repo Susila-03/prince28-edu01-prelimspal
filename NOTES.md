@@ -593,3 +593,27 @@ For text-based NCERT PDFs where document structure matters, PyMuPDF is the stron
 ### One thing that went wrong today, and how I fixed it
 
 The browser added a tracking parameter (`utm_source`) to my API URL. The API treated it as a metadata filter and returned zero results. I tested the API using PowerShell `Invoke-RestMethod` with a clean URL instead, and the filters returned the expected documents.
+
+## Day 10 - Worker crash and recovery test
+
+- Scope: 20 synthetic crash-recovery CSV documents (datasets 21-40). This is a queue reliability test, not real-source ingestion evidence.
+- Job ID: `00cc15e8d3bc4cbca5a83aef947b0dd6`.
+- Submitted 20 items while the worker was stopped. Initial job state: 20 queued.
+- Started the worker and allowed processing to begin.
+- Force-killed the worker using `docker compose kill worker`.
+- Immediately after interruption: 11 done, 2 running, 7 queued, 0 failed.
+- Restarted the worker using `docker compose up -d worker`.
+- The job subsequently finished successfully.
+- Final API verification: requested=20, done=20, queued=0, running=0, skipped=0, failed=0.
+- Final database verification: `{'done': 20}`.
+- Pages processed: 20.
+- Elapsed time reported by the API: 304.7 seconds (approximately 5.1 minutes).
+- Dead-letter items: 0.
+- LLM rate-limit responses occurred during processing; retry handling allowed the affected jobs to complete.
+- Conclusion: all 20 items reached a successful terminal state after the worker interruption and restart.
+
+### Earlier ordinary ingestion (separate evidence)
+
+- Job ID: `37f6e7feb4244e39bb6fe255fe6aaca6`.
+- Requested=20, done=20.
+- This was a normal successful ingestion run, not the worker crash-recovery test above.

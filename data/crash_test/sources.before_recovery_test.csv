@@ -1,0 +1,21 @@
+url,source,licence,title,download_permission,ingestion_permission
+https://crash-test.local/test_01.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 01,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_02.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 02,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_03.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 03,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_04.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 04,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_05.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 05,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_06.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 06,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_07.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 07,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_08.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 08,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_09.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 09,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_10.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 10,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_11.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 11,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_12.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 12,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_13.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 13,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_14.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 14,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_15.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 15,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_16.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 16,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_17.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 17,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_18.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 18,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_19.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 19,MANUAL_ONLY,APPROVED_FOR_INGESTION
+https://crash-test.local/test_20.csv,Crash Recovery Synthetic Test,Synthetic test data,Crash Test Dataset 20,MANUAL_ONLY,APPROVED_FOR_INGESTION

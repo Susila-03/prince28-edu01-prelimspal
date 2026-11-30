@@ -1,0 +1,2 @@
+﻿url,source,licence,title,download_permission,ingestion_permission
+https://deadletter-test.local/missing.csv,Dead Letter Controlled Test,Synthetic test data,Dead Letter Test Missing File,MANUAL_ONLY,APPROVED_FOR_INGESTION
