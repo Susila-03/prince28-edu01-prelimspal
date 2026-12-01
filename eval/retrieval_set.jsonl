@@ -1,0 +1,10 @@
+﻿{"q":"What was the population of India according to the 2011 Population Census?","expect":[{"doc":"PCA"}]}
+{"q":"What information does the 2011 Population Census provide about households?","expect":[{"doc":"PCA"}]}
+{"q":"What does the census data tell us about literacy in India?","expect":[{"doc":"PCA"}]}
+{"q":"What information is available about India's workforce in the population census?","expect":[{"doc":"PCA"}]}
+{"q":"What was the rainfall pattern across Indian meteorological subdivisions in 2017?","expect":[{"doc":"Sub_Division_IMD_2017"}]}
+{"q":"Which subdivisions recorded rainfall data in the IMD 2017 dataset?","expect":[{"doc":"Sub_Division_IMD_2017"}]}
+{"q":"What historical rainfall information is available for Andaman and Nicobar Islands?","expect":[{"doc":"Sub_Division_IMD_2017"}]}
+{"q":"What does the IMD dataset contain about subdivision-wise rainfall?","expect":[{"doc":"Sub_Division_IMD_2017"}]}
+{"q":"What is my rank prediction for this year's UPSC examination?","expect":[]}
+{"q":"Can you provide my exact UPSC rank without my examination results or a validated prediction model?","expect":[]}
