@@ -113,3 +113,21 @@ async def test_stats_count_what_is_there_and_deleting_a_document_removes_its_chu
     await session.delete(document)
     await session.commit()
     assert await session.scalar(select(func.count()).select_from(Chunk)) == 0
+
+
+async def test_search_returns_matching_chunks_with_source_and_page(session):
+    document = await a_document(session)
+    repo = ChunkRepository(session)
+    await repo.replace(
+        document,
+        "structure",
+        chunk_pages(await repo.pages(document.id), "structure", 200, 0),
+    )
+
+    results = await repo.search("fee fixed", "structure", limit=5)
+
+    assert results
+    assert all(row["title"] == "Fee rules 2024" for row in results)
+    assert all(row["page_no"] == 1 for row in results)
+    assert all("fee" in row["text"].lower() for row in results)
+    assert all(row["rank"] > 0 for row in results)
