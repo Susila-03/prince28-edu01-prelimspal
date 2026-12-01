@@ -625,38 +625,29 @@ The browser added a tracking parameter (`utm_source`) to my API URL. The API tre
 ### Measured chunk statistics
 
 <!-- chunks:start -->
-| | fixed | structure |
-|---|---|---|
-| Documents | 45 | 45 |
-| Chunks | 650 | 711 |
-| Parents (bigger context) | 0 | 222 |
-| Tokens in all chunks | 240,103 | 234,380 |
-| Smallest | 22 | 22 |
-| 10% are below | 375 | 217 |
-| Median | 398 | 352 |
-| 90% are below | 400 | 397 |
-| Largest | 400 | 400 |
-| Tiny (under 20 tokens) | 0 | 0 |
-| Over the limit | 0 | 0 |
-| Exact duplicates | 0 | 0 |
-| Document with most chunks | Sub_Division_IMD_2017 (52%) | PCA (45%) |
-| of kind `table` | 0 | 323 |
-| of kind `text` | 650 | 388 |
+| | structure |
+|---|---|
+| Documents | 5 |
+| Chunks | 671 |
+| Parents (bigger context) | 222 |
+| Tokens in all chunks | 233,480 |
+| Smallest | 43 |
+| 10% are below | 294 |
+| Median | 356 |
+| 90% are below | 398 |
+| Largest | 400 |
+| Tiny (under 20 tokens) | 0 |
+| Over the limit | 0 |
+| Exact duplicates | 0 |
+| Document with most chunks | PCA (48%) |
+| of kind `table` | 323 |
+| of kind `text` | 348 |
 
 Chunk limit: 400 tokens. Histogram (tokens: chunks):
 
 ```
-fixed
-       0-49 ##                             40
-      50-99                                0
-    100-199                                2
-    200-299                                2
-    300-399 ############################## 505
-    400-599 ######                         101
-    600-999                                0
-      1000+                                0
 structure
-       0-49 ##                             41
+       0-49                                1
       50-99                                3
     100-199                                7
     200-299 ####                           66
@@ -696,3 +687,68 @@ structure
 - Question 1 (difference between Directive Principles and Fundamental Rights): Not located in the inspected PCA samples. These samples are census tables, so I need to inspect a relevant constitutional or NCERT text chunk before choosing its answer citation.
 - One thing that went wrong and how I fixed it: Wide PCA tables needed careful splitting. The structure parser preserves table headings and groups table content into manageable chunks. I rebuilt the chunks and inspected samples from both strategies.
 - Conclusion: Keep `structure` as the selected chunking strategy for the next stage.
+
+## Day 12 - Embeddings
+
+- Model: gemini-embedding-001
+- Dimensions: 768
+- Strategy: structure
+- Total unique chunk texts: 671
+- Previously cached: 384
+- Newly embedded: 287
+- Remaining: 0
+- Final run: 102,417 tokens, 72 requests, 1,224 seconds
+- Final cache verification: 671 cached, 0 missing, 0 API requests
+- Reduced batch size to 4 and token pacing to 5,000 TPM after HTTP 429 quota errors.
+- Result: All 671 unique chunk texts successfully embedded. Second run confirmed cache hit.
+
+## D12 · Embedding models compared
+
+<!-- embeddings:start -->
+| Model @ size | Hit@5 | MRR | Vectors | MB | ms per question | Answerable (min) | Answerable (median) | Unanswerable (max) |
+|---|---|---|---|---|---|---|---|---|
+| gemini-embedding-001 @ 768 | 100% | 1.00 | 671 | 2.1 | 182 | 0.60 | 0.72 | 0.59 |
+| gemini-embedding-2 @ 768 | 100% | 1.00 | 671 | 2.1 | 193 | 0.72 | 0.77 | 0.63 |
+
+Rank of the first right chunk for every question (- = not in the top 20):
+
+| # | Question | gemini-embedding-001 @ 768 | gemini-embedding-2 @ 768 |
+|---|---|---|---|
+| 1 | What was the population of India according to the 2011 Population Cens | 1 | 1 |
+| 2 | What information does the 2011 Population Census provide about househo | 1 | 1 |
+| 3 | What does the census data tell us about literacy in India? | 1 | 1 |
+| 4 | What information is available about India's workforce in the populatio | 1 | 1 |
+| 5 | What was the rainfall pattern across Indian meteorological subdivision | 1 | 1 |
+| 6 | Which subdivisions recorded rainfall data in the IMD 2017 dataset? | 1 | 1 |
+| 7 | What historical rainfall information is available for Andaman and Nico | 1 | 1 |
+| 8 | What does the IMD dataset contain about subdivision-wise rainfall? | 1 | 1 |
+<!-- embeddings:end -->
+
+## Day 12 - Embedding model decision
+
+- Selected model: gemini-embedding-2
+- Dimensions: 768
+- Hit@5: 100%
+- MRR: 1.00
+- Average query embedding time: 193 ms
+- Lowest answerable similarity: 0.72
+- Highest unanswerable similarity: 0.63
+- Experimental rejection threshold: 0.68
+
+### Why this model?
+
+- Both models achieved 100% Hit@5 and 1.00 MRR.
+- gemini-embedding-2 had a higher minimum answerable score.
+- Its unanswerable maximum score was lower than its minimum answerable score.
+- It showed better separation in this small evaluation.
+
+### Limitations
+
+- Evaluation contains only 8 answerable and 2 unanswerable questions.
+- The threshold of 0.68 is experimental, not production-ready.
+- More diverse questions and documents are required before production use.
+- Similarity alone must not be treated as proof that an answer is supported.
+
+### Next step
+
+Validate the selected model and threshold on a larger evaluation set before enabling rejection in production.
