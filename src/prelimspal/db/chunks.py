@@ -278,3 +278,43 @@ class ChunkRepository:
             }
             for chunk, title in result
         ]
+
+    async def search(
+        self,
+        query: str,
+        strategy: str,
+        limit: int = 5,
+    ) -> list[dict[str, Any]]:
+        """Find the most relevant non-parent chunks using PostgreSQL full-text search."""
+        query = query.strip()
+        if not query:
+            return []
+
+        tsquery = func.plainto_tsquery("english", query)
+        vector = func.to_tsvector("english", Chunk.text)
+        rank = func.ts_rank_cd(vector, tsquery)
+
+        stmt = (
+            select(
+                Chunk.id,
+                Chunk.document_id,
+                Document.title,
+                Document.source_url,
+                Chunk.page_no,
+                Chunk.page_end,
+                Chunk.headings,
+                Chunk.text,
+                rank.label("rank"),
+            )
+            .join(Document, Document.id == Chunk.document_id)
+            .where(
+                Chunk.strategy == strategy,
+                Chunk.kind != "parent",
+                vector.op("@@")(tsquery),
+            )
+            .order_by(rank.desc(), Chunk.document_id, Chunk.page_no)
+            .limit(max(1, min(limit, 20)))
+        )
+
+        rows = await self.session.execute(stmt)
+        return [dict(row._mapping) for row in rows]

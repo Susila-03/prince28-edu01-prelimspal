@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from prelimspal.config import Settings
+from prelimspal.db.chunks import ChunkRepository
 from prelimspal.db.ingest_jobs import IngestRepository
 from prelimspal.db.llm_calls import UsageRepository
 from prelimspal.db.repository import DocumentRepository
@@ -33,6 +34,12 @@ async def get_repo(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> DocumentRepository:
     return DocumentRepository(session)
+
+
+async def get_chunk_repo(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> ChunkRepository:
+    return ChunkRepository(session)
 
 
 async def check_db(request: Request) -> bool:
@@ -133,4 +140,5 @@ ManifestDep = Annotated[list[dict], Depends(get_manifest)]
 GatewayDep = Annotated[LLMGateway, Depends(get_gateway)]
 UsageDep = Annotated[UsageRepository, Depends(get_usage_repo)]
 RepoDep = Annotated[DocumentRepository, Depends(get_repo)]
+ChunkRepoDep = Annotated[ChunkRepository, Depends(get_chunk_repo)]
 DbCheckDep = Annotated[bool, Depends(check_db)]

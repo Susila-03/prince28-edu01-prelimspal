@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from prelimspal.api.deps import (
     check_db,
+    get_chunk_repo,
     get_gateway,
     get_ingest_repo,
     get_manifest,
@@ -51,6 +52,11 @@ def settings():
 @pytest.fixture
 def db_state():
     return {"up": True}
+
+
+class FakeChunkRepo:
+    async def search(self, query, strategy, limit=5):
+        return []
 
 
 class FakeUsage:
@@ -160,6 +166,7 @@ def client(settings, db_state, llm, queue, ingest_repo):
     app.dependency_overrides[get_repo] = lambda: FakeRepo(SAMPLE)
     app.dependency_overrides[check_db] = lambda: db_state["up"]
     app.dependency_overrides[get_gateway] = lambda: LLMGateway([llm])
+    app.dependency_overrides[get_chunk_repo] = lambda: FakeChunkRepo()
     app.dependency_overrides[get_usage_repo] = lambda: FakeUsage()
     app.dependency_overrides[get_queue] = lambda: queue
     app.dependency_overrides[get_ingest_repo] = lambda: ingest_repo
