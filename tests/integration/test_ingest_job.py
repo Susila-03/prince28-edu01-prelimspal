@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from prelimspal.config import Settings
 from prelimspal.db.ingest_jobs import IngestRepository
-from prelimspal.db.models import Document, IngestItem, IngestJob, ParseFailure
+from prelimspal.db.models import Chunk, Document, IngestItem, IngestJob, ParseFailure
 from prelimspal.db.session import make_engine, make_sessionmaker
 from prelimspal.llm.gateway import FakeLLM, LLMError, LLMGateway
 from prelimspal.workers.ingest import Pace, ingest_document
@@ -183,3 +183,25 @@ async def test_a_document_that_keeps_killing_the_worker_is_given_up(world):
     assert await ingest_document(ctx, item_id) == "failed"
     assert "never finished" in (await world["item"](item_id)).error
     assert await world["count"](Document) == 0
+
+
+async def test_the_job_cuts_chunks_even_when_extraction_fails_and_updates_them_later(world):
+    ctx, llm = world["ctx"], world["llm"]
+    _, (first,) = await world["queue"](world["record"]("fees.md"))
+
+    llm.script = ["not json"] * 3
+    assert await ingest_document(ctx, first) == "failed"
+    assert (await world["item"](first)).error.startswith("extract: ")
+
+    chunks = await world["count"](Chunk)
+    assert chunks >= 1  # no record, but the text can still be searched
+
+    _, (again,) = await world["queue"](world["record"]("fees.md"))
+    llm.script = [GOOD]
+    assert await ingest_document(ctx, again) == "done"
+
+    async with ctx["sessionmaker"]() as session:
+        chunk = await session.scalar(select(Chunk))
+
+    assert chunk.metadata_["kind"] == "circular" and chunk.page_no == 1
+    assert await world["count"](Chunk) == chunks
