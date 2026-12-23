@@ -15,8 +15,10 @@ from prelimspal.db.chunks import ChunkRepository
 from prelimspal.db.ingest_jobs import IngestRepository
 from prelimspal.db.llm_calls import UsageRepository
 from prelimspal.db.repository import DocumentRepository
+from prelimspal.ingest.embed import Embedder
 from prelimspal.ingest.fetch import read_sources
 from prelimspal.llm.gateway import LLMGateway
+from prelimspal.retrieval.retriever import Retriever
 from prelimspal.workers.queue import Queue
 
 
@@ -30,16 +32,16 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-async def get_repo(
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> DocumentRepository:
-    return DocumentRepository(session)
-
-
 async def get_chunk_repo(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ChunkRepository:
     return ChunkRepository(session)
+
+
+async def get_repo(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> DocumentRepository:
+    return DocumentRepository(session)
 
 
 async def check_db(request: Request) -> bool:
@@ -117,7 +119,6 @@ def require_admin(
 ) -> None:
     """Starting an ingestion spends time and money: it needs the token from ADMIN_TOKEN."""
     settings: Settings = request.app.state.settings
-
     if not settings.admin_token:
         if settings.app_env == "local":
             return
@@ -125,7 +126,6 @@ def require_admin(
             status_code=403,
             detail="Set ADMIN_TOKEN to allow ingestion here.",
         )
-
     if not secrets.compare_digest(x_admin_token, settings.admin_token):
         raise HTTPException(
             status_code=401,
@@ -133,12 +133,30 @@ def require_admin(
         )
 
 
+def get_embedder(request: Request) -> Embedder:
+    embedder = request.app.state.embedder
+    if embedder is None:
+        detail = "No embedding model is configured: set GEMINI_API_KEY."
+        raise HTTPException(status_code=503, detail=detail)
+    return embedder
+
+
+async def get_retriever(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    embedder: Annotated[Embedder, Depends(get_embedder)],
+) -> Retriever:
+    state = request.app.state
+    return Retriever(session, embedder, state.settings, state.query_vectors)
+
+
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
+RetrieverDep = Annotated[Retriever, Depends(get_retriever)]
 IngestRepoDep = Annotated[IngestRepository, Depends(get_ingest_repo)]
 QueueDep = Annotated[Queue, Depends(get_queue)]
 ManifestDep = Annotated[list[dict], Depends(get_manifest)]
 GatewayDep = Annotated[LLMGateway, Depends(get_gateway)]
 UsageDep = Annotated[UsageRepository, Depends(get_usage_repo)]
 RepoDep = Annotated[DocumentRepository, Depends(get_repo)]
-ChunkRepoDep = Annotated[ChunkRepository, Depends(get_chunk_repo)]
 DbCheckDep = Annotated[bool, Depends(check_db)]
+ChunkRepoDep = Annotated[ChunkRepository, Depends(get_chunk_repo)]

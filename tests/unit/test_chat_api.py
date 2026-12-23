@@ -2,7 +2,10 @@
 
 import json
 
-from prelimspal.api.deps import get_chunk_repo
+from prelimspal.api.deps import (
+    get_chunk_repo,
+    # keep the other existing imports
+)
 from prelimspal.llm.gateway import LLMError
 
 

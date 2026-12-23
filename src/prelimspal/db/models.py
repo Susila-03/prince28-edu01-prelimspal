@@ -3,6 +3,7 @@
 from datetime import date, datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -182,9 +183,8 @@ class Chunk(Base):
     kind: Mapped[str] = mapped_column(String(10), server_default="text")
     page_no: Mapped[int]
     page_end: Mapped[int]
-    headings: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    headings: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
 
-    # Copied from the document for filtering without joins.
     metadata_: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, server_default=text("'{}'::jsonb")
     )
@@ -193,12 +193,22 @@ class Chunk(Base):
     sha256: Mapped[str] = mapped_column(String(64), index=True)
     text: Mapped[str] = mapped_column(Text)
 
+    # 768 must match EMBED_DIMS.
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(768))
+
     __table_args__ = (
         UniqueConstraint(
             "document_id",
             "strategy",
             "ordinal",
             name="uq_chunks_position",
+        ),
+        Index(
+            "ix_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
         Index(
             "ix_chunks_metadata_gin",

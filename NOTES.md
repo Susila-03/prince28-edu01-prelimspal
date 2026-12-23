@@ -684,9 +684,25 @@ structure
 - Why: It preserves table headings and creates identifiable table chunks. In the five inspected structure samples, all five retained their table headings. Fixed chunks frequently split table rows or headings.
 - Measured median size: 352 tokens for structure and 398 for fixed.
 - Chunk limit: 400 tokens. Neither strategy produced chunks over the limit.
-- Question 1 (difference between Directive Principles and Fundamental Rights): Not located in the inspected PCA samples. These samples are census tables, so I need to inspect a relevant constitutional or NCERT text chunk before choosing its answer citation.
+- Question 1 (difference between Directive Principles and Fundamental Rights): Verified against an original PrelimsPal explanatory note. Three retrieval queries found relevant chunks, including the direct question and the comparison table. NCERT printed pages 45-46 remain manual cross-references only.
 - One thing that went wrong and how I fixed it: Wide PCA tables needed careful splitting. The structure parser preserves table headings and groups table content into manageable chunks. I rebuilt the chunks and inspected samples from both strategies.
 - Conclusion: Keep `structure` as the selected chunking strategy for the next stage.
+
+### Q1 - Fundamental Rights vs Directive Principles retrieval check
+
+- Added an original PrelimsPal explanatory note at `data/raw/prelimspal_q1_fundamental_rights_vs_dpsp.txt`.
+- Database document ID: 18.
+- Parser: plain text; pages: 1.
+- Chunking strategy: structure.
+- Structure chunks saved: 7.
+- Verified retrieval with three queries:
+  1. Fundamental Rights individual rights courts.
+  2. Directive Principles enforceable courts State welfare.
+  3. What is the difference between Fundamental Rights and Directive Principles?
+- Result: 3/3 queries retrieved relevant chunks from document 18, including the Fundamental Rights section, Directive Principles section, and comparison table.
+- Corrected article and page ranges in the note to use ASCII hyphens.
+- Manual source cross-reference: NCERT Class 11, *Indian Constitution at Work*, Chapter 2, printed pages 45-46 (PDF pages 20-21).
+- Source restriction: NCERT remains `MANUAL_ONLY`; the retrieved corpus evidence is the original PrelimsPal note, not the NCERT PDF.
 
 ## Day 12 - Embeddings
 
