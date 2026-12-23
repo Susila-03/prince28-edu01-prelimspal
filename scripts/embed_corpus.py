@@ -4,9 +4,10 @@
     uv run python scripts/embed_corpus.py
     uv run python scripts/embed_corpus.py --model gemini-embedding-2
     uv run python scripts/embed_corpus.py --model local:BAAI/bge-small-en-v1.5
+    uv run python scripts/embed_corpus.py --reindex
 
 Vectors go to embedding_cache, keyed by text hash, model and size.
-Run it twice: the second run sends nothing. That is the cache hit.
+Vectors for your configured model are copied into chunks.embedding.
 """
 
 import argparse
@@ -23,6 +24,7 @@ from prelimspal.ingest.embed import (
     cache_counts,
     embed_chunks,
 )
+from prelimspal.retrieval.vector import clear_embeddings, index_embeddings
 
 
 async def main_async(args: argparse.Namespace) -> int:
@@ -43,6 +45,7 @@ async def main_async(args: argparse.Namespace) -> int:
     try:
         async with make_sessionmaker(engine)() as session:
             before = await cache_counts(session, embedder, strategy)
+
             print(
                 f"{embedder.model} ({embedder.dims} numbers), strategy {strategy}: "
                 f"{before['texts']} chunk texts, {before['cached']} in the cache, "
@@ -62,6 +65,22 @@ async def main_async(args: argparse.Namespace) -> int:
             except EmbeddingError as error:
                 print(f"\nStopped: {error}\nWhat was embedded so far is saved. Run it again.")
                 return 1
+
+            mine = (embedder.model, embedder.dims) == (settings.embed_model, settings.embed_dims)
+
+            if mine and strategy == settings.chunk_strategy:
+                if args.reindex:
+                    cleared = await clear_embeddings(session)
+                    print(f"cleared {cleared} old vector(s)")
+
+                indexed = await index_embeddings(
+                    session,
+                    embedder.model,
+                    embedder.dims,
+                    strategy,
+                )
+                print(f"indexed={indexed} chunk(s) now have a vector in chunks.embedding")
+
     finally:
         await engine.dispose()
         if hasattr(embedder, "aclose"):
@@ -69,29 +88,29 @@ async def main_async(args: argparse.Namespace) -> int:
 
     seconds = time.perf_counter() - started
     megabytes = made["embedded"] * embedder.dims * 4 / 1e6
+
     print(
         f"embedded={made['embedded']} tokens={made['tokens']:,} "
         f"requests={made['batches']} seconds={seconds:.0f} "
         f"new_vectors_mb={megabytes:.1f}"
     )
+
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument(
-        "--model",
-        help="default: EMBED_MODEL. 'local:<name>' runs on your CPU",
-    )
-    parser.add_argument("--dims", type=int, help="vector size (default: EMBED_DIMS)")
+    parser.add_argument("--model", help="default: EMBED_MODEL")
+    parser.add_argument("--dims", type=int, help="default: EMBED_DIMS")
     parser.add_argument("--strategy", help="default: CHUNK_STRATEGY")
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--tpm", type=int, help="default: EMBED_TPM")
     parser.add_argument(
-        "--limit",
-        type=int,
-        default=0,
-        help="embed at most this many chunks",
+        "--reindex",
+        action="store_true",
+        help="empty chunks.embedding before indexing",
     )
-    parser.add_argument("--tpm", type=int, help="tokens a minute (default: EMBED_TPM)")
+
     return asyncio.run(main_async(parser.parse_args()))
 
 
